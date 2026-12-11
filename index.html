@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road to 42K Sub 3h</title>
+<meta name="claude:search" content="Painel pessoal de treino para uma maratona sub 3 horas em Buenos Aires. Mostra as semanas da temporada desenhadas como os quilômetros do percurso, a previsão do relógio contra a meta, calendário de treinos, volume, intensidade, carga e recuperação. Visual escuro de terminal, com letreiro pixelado e destaque amarelo, no estilo de diário de treino de corredor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: diário de treino do Paulo, aberto toda manhã, no tom de um terminal de corredor (pedido explícito dele, referência jppace road2boston)
+   IDEA a temporada é a prova: as 42 semanas até Buenos Aires são os 42 km do percurso, Planetário a Planetário
+   PICTURE perfil do percurso: a linha é o km corrido em cada semana, preenchida em amarelo até o marcador "você está aqui", com os pontos da prova e da temporada em chamadas
+   COLOUR quase preto #0b0e13, painéis #0f131a com fio #222a35; amarelo #FFD84D lidera, azul #5AA9FF para projeção, verde #4fbf7a para rótulos, laranja e vermelho só para alerta
+   TYPE Silkscreen para letreiros, JetBrains Mono para números e legendas, Source Sans 3 para texto
+   LAYOUT notebook: cabeçalho largo, painel amarelo 8 + leitura 4, percurso e projeção em largura total, depois grade de 12; celular: uma coluna na mesma ordem */
+:root{color-scheme:dark;--bg:#0b0e13;--card:#0f131a;--card2:#131923;--edge:#222a35;--rule:#1b222c;--ink:#e6edf3;--mute:#8b949e;--dim:#5b6573;--y:#FFD84D;--ybg:rgba(255,216,77,.13);--g:#4fbf7a;--b:#5AA9FF;--o:#f08a4b;--hill:#8a5636;
+ --lime:#FFD84D;--limebg:rgba(255,216,77,.14);--lav:rgba(90,169,255,.28);--lav2:#5AA9FF;--swim:#7fd1a8;--pink:#ff5a5a;--pinkbg:rgba(255,90,90,.13);--red:#ff6b6b;--yel:#f08a4b;--blue:rgba(90,169,255,.16);--soft:#161c25;
+ --px:Silkscreen,'JetBrains Mono',monospace;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Source Sans 3',system-ui,-apple-system,sans-serif;--gap:18px;--pad:22px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+html{scroll-padding-top:24px}
+body{color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip}
+a{color:inherit}
+.band{max-width:1320px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.bar{position:relative;height:3px;background:#1a2029;margin:10px max(5vw,16px) 0}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--y)}
+.bar b{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--y);box-shadow:0 0 0 4px rgba(255,216,77,.18)}
+.nav{display:flex;gap:6px 34px;padding:34px 0 20px;overflow-x:auto;white-space:nowrap}
+.nav a{font:500 clamp(15px,1.7vw,21px)/1.2 var(--mono);letter-spacing:.14em;text-decoration:none;color:#c9d1d9;padding-bottom:4px;border-bottom:2px solid transparent;flex:none}
+.nav a:hover{color:var(--y)}
+.nav a.on{color:var(--y);border-bottom-color:var(--y)}
+.eyerow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px;margin-bottom:22px}
+.eye{font:500 clamp(13px,1.4vw,17px)/1.3 var(--mono);letter-spacing:.28em;color:var(--g);text-transform:uppercase}
+.boxes{display:flex;gap:10px;flex-wrap:wrap}
+.box{font:500 14px/1 var(--mono);letter-spacing:.1em;border:1px solid var(--edge);color:#c9d1d9;padding:12px 16px;white-space:nowrap;background:var(--card)}
+.box.y{background:var(--y);color:#111;border-color:var(--y);font-weight:700}
+h1{font:700 clamp(38px,7.4vw,84px)/1 var(--px);letter-spacing:.08em;color:var(--y);margin:0 0 14px;text-wrap:balance}
+.sub{font:500 clamp(14px,1.55vw,19px)/1.6 var(--mono);color:#c9d1d9;margin:0 0 18px;max-width:none}
+.sub b{color:var(--ink);font-weight:700}
+.lede{font:400 clamp(18px,2vw,25px)/1.5 var(--sans);max-width:62ch;margin:0 0 30px}
+.lede b{color:var(--y);font-weight:700}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);align-items:stretch;padding-bottom:56px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.card{background:var(--card);border:1px solid var(--edge);padding:var(--pad);display:flex;flex-direction:column;gap:12px}
+.hot{justify-content:space-between;border:1.5px solid var(--y);box-shadow:0 -18px 50px -30px rgba(255,216,77,.55),inset 0 1px 0 rgba(255,216,77,.12)}
+.sec{grid-column:span 12;display:grid;gap:14px;margin-top:34px}
+.sx{font:700 clamp(22px,3vw,38px)/1.1 var(--px);letter-spacing:.12em;margin:0;color:var(--ink);text-transform:uppercase}
+.sx i{font-style:normal;color:var(--g);margin-right:.35em;letter-spacing:0}
+.find{font:600 19px/1.4 var(--sans);margin:0}
+h2{font:700 15px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#c9d1d9;margin:0}
+h3{font:600 18px/1.3 var(--sans);margin:0}
+p{margin:0;max-width:72ch}
+.note{color:var(--mute);font-size:15px;line-height:1.5}
+.mono{font-family:var(--mono)}
+.num{font:700 clamp(28px,3vw,38px)/1 var(--mono);letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
+.num small{font:500 .42em var(--mono);color:var(--mute);margin-left:6px;letter-spacing:.04em}
+.herotop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 34px;align-items:end}
+.big{font:700 clamp(64px,8vw,104px)/.9 var(--px);color:var(--y);letter-spacing:.02em}
+.big small{display:block;font:500 15px/1.4 var(--mono);color:var(--mute);letter-spacing:.12em;margin-top:10px}
+.herofig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 22px}
+.herofig div{display:grid;gap:2px;border-left:2px solid var(--edge);padding-left:12px}
+.herofig b{font:700 22px var(--mono);white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--edge);margin-top:6px}
+.kpi{padding:16px 14px 4px 0;display:grid;gap:6px;align-content:start}
+.kpi+.kpi{border-left:1px solid var(--edge);padding-left:16px}
+.kpi h2{font-size:12px;color:var(--g)}
+.prog{height:6px;background:#1c232d;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--y)}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sig{background:var(--card2);border:1px solid var(--edge);padding:12px 14px;display:grid;gap:3px}
+.sig b{font:700 22px var(--mono);white-space:nowrap}
+.sig.low{border-color:rgba(255,90,90,.6);background:var(--pinkbg)}
+.sig .k{display:flex;justify-content:space-between;gap:8px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--g);flex:none;margin-top:2px}.low .dot{background:var(--pink)}
+.verdict{font:700 20px/1.25 var(--px);letter-spacing:.06em;color:var(--y)}
+.nextw{border-top:1px solid var(--edge);padding-top:12px;display:grid;gap:4px}
+.nextw b{font-weight:700}
+.here{font:500 clamp(15px,1.6vw,19px)/1.6 var(--mono);color:var(--y);display:flex;gap:12px;align-items:baseline}
+.here:before{content:"";width:15px;height:15px;border-radius:50%;background:var(--y);flex:none;transform:translateY(1px)}
+.seg{display:inline-flex;border:1px solid var(--edge)}
+.seg button,.btn{border:0;background:var(--card);color:#c9d1d9;font:500 14px var(--mono);letter-spacing:.08em;min-height:42px;padding:0 15px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--y);color:#111;font-weight:700}
+.btn{border:1px solid var(--edge)}
+.btn:hover,.seg button:hover{color:var(--y)}
+.seg button[aria-pressed=true]:hover{color:#111}
+.rb{width:44px;padding:0;font-size:18px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ct{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.notice{background:var(--card2);border:1px dashed var(--edge);padding:10px 14px;color:var(--mute);font-size:15px}
+.alert{background:var(--pinkbg);border:1px solid rgba(255,90,90,.45);padding:12px 14px;font-size:16px}
+.alert b{color:var(--red)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{color:var(--g);font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;text-align:center;padding-bottom:4px}
+.day{background:var(--card2);border:1px solid var(--rule);min-height:92px;padding:7px 6px;text-align:left;display:flex;flex-direction:column;gap:4px;cursor:pointer;color:var(--ink);font:inherit;position:relative}
+.day:hover{border-color:#3a4554}
+.day.out{opacity:.35}
+.day.today{border:2px solid var(--y)}
+.day.sel{background:#1a2230}
+.day.trip{background:repeating-linear-gradient(135deg,var(--card2) 0 8px,#18202b 8px 16px)}
+.dn{font:500 14px var(--mono);display:flex;justify-content:space-between;align-items:center}
+.flag{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.pl{font:500 12px/1.25 var(--mono);padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl.run{background:var(--y);color:#111}.pl.swim{background:var(--swim);color:#0b0e13}.pl.str{background:#2b3442;color:var(--ink)}.pl.race{background:var(--o);color:#111;font-weight:700}.pl.bike{background:#24476e;color:var(--ink)}
+.pl.plan{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px #4a5566}
+.pl.extra{box-shadow:inset 0 0 0 2px var(--b)}
+.pl.part{background:var(--o);color:#111}.pl.skip{background:var(--pinkbg);color:var(--red)}
+.ev{font:700 11px/1.3 var(--mono);padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.06em}
+.ev.race{background:var(--pinkbg);color:var(--red)}.ev.test{background:var(--blue);color:var(--b)}.ev.trip{background:rgba(240,138,75,.15);color:var(--o)}
+.week .day{min-height:150px}
+.det{background:var(--card2);border:1px solid var(--edge);padding:16px}
+.det h3{margin:0 0 6px}
+.kv{display:flex;flex-wrap:wrap;gap:6px 18px;font:400 14px var(--mono)}
+.kv span{white-space:nowrap}.kv b{font-weight:700;color:var(--y)}
+.foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid var(--edge);padding-top:12px}
+.foot b{display:block;font:700 22px var(--mono)}
+.fig{position:relative;height:250px}
+.fig.t{height:300px}
+.fig.course{height:500px}
+.fig.proj{height:440px}
+.fig.grow{flex:1;min-height:250px;height:auto}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig svg text{font:13px var(--mono);fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.fig svg text.lm{font:600 15px var(--sans);fill:#d7dee6}
+.fig svg text.km{font-size:13px;fill:var(--mute)}
+.leg{display:flex;flex-wrap:wrap;gap:8px 22px;font:500 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#c9d1d9}
+.leg span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.leg i{width:12px;height:12px;flex:none}
+.leg i.ln{height:3px;width:26px}
+.est{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;font-size:15px}
+.est b{display:block;font:700 18px var(--mono)}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center}
+.rings svg{width:100%;max-width:150px;aspect-ratio:1;display:block;margin:0 auto}
+.rings b{display:block;font-weight:600;margin-top:6px}
+.rings span{color:var(--mute);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--g);text-align:left}
+th,td{padding:9px 6px;border-bottom:1px solid var(--rule);vertical-align:top}
+tr:last-child>td{border-bottom:0}
+td.r,th.r{text-align:right;white-space:nowrap;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;white-space:nowrap}
+.t-ok{background:var(--limebg);color:var(--y)}.t-bad{background:var(--pinkbg);color:var(--red)}.t-na{background:var(--soft);color:var(--mute)}
+.bars div{display:grid;grid-template-columns:3.4em minmax(0,1fr) 4.8em;gap:8px;align-items:center;font:13px var(--mono);margin:5px 0}
+.bars i{display:block;height:10px;background:var(--swim)}
+.bars b{text-align:right;font-weight:500;white-space:nowrap}
+details summary{cursor:pointer;color:var(--y);font:500 14px var(--mono);min-height:40px;display:flex;align-items:center}
+ul{margin:0;padding-left:18px}li{margin-bottom:4px}
+.scroll{overflow-x:auto}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#0b0e13;border:1px solid #3a4554;color:var(--ink);font:13px/1.45 var(--mono);padding:8px 10px;max-width:270px;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+.err{background:var(--card);border:1px solid var(--pink);padding:24px}
+.wk{border-top:1px solid var(--edge);padding-top:16px;display:grid;gap:14px}
+.wk .rings svg{max-width:132px}
+#pend{display:grid;gap:8px}
+#pend .box{white-space:normal;letter-spacing:.02em;line-height:1.4;font-size:13px;padding:10px 12px}
+#pend:before{content:"Pendências";font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--g)}
+.foot-note{font:400 14px var(--mono);color:var(--dim);padding:0 0 40px}
+@media(max-width:980px){.g{grid-template-columns:repeat(6,minmax(0,1fr))}.c3{grid-column:span 3}.c4,.c6,.c8,.c12,.sec{grid-column:span 6}.herotop{grid-template-columns:minmax(0,1fr)}.fig.course{height:440px}}
+@media(max-width:600px){:root{--gap:12px;--pad:16px}.g{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-column:span 1}.c4,.c6,.c8,.c12,.sec{grid-column:span 2}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){border-left:0;padding-left:0}.herofig{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fig.course{height:380px}.fig.proj{height:340px}.read{gap:8px}.sig b{font-size:19px}.cal{gap:2px}.day{min-height:64px;padding:5px 3px}.week .day{min-height:64px}.pl,.ev{font-size:10px;padding:2px 3px}.foot b{font-size:18px}.est{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:10px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--g);font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;text-align:left}.cal.week{grid-template-columns:minmax(0,1fr)}.cal.week .dow{display:none}.cal.week .day{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center}.cal.week .dn{width:5.5em}}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:pu 2.4s ease-in-out infinite}@keyframes pu{50%{r:20;opacity:.15}}}
+</style>
+</head>
+<body>
+<div class="bar" aria-hidden="true"><i id="barI"></i><b id="barB"></b></div>
+<div id="app">
+<header class="band" id="topo">
+ <nav class="nav" aria-label="Seções"><a class="on" href="#topo">ROAD TO 42K</a><a href="#percurso">PERCURSO</a><a href="#projecao">PROJEÇÃO</a><a href="#calendario">CALENDÁRIO</a><a href="#dados">DADOS</a></nav>
+ <div class="eyerow"><div class="eye">Temporada 2026-27 · coach Arthur · TrainingPeaks</div><div class="boxes"><span class="box y">BA 42K</span><span class="box" id="upd">carregando</span></div></div>
+ <h1>Road to 42K sub 3h</h1>
+ <p class="sub" id="status"></p>
+ <p class="lede" id="lede"></p>
+</header>
+<main class="band g" id="grid">
+ <section class="card hot c8">
+  <div class="herotop">
+   <div class="big" id="days"></div>
+   <div class="herofig" id="heroFig"></div>
+  </div>
+  <div class="kpis">
+   <div class="kpi"><h2>km da semana</h2><div class="num" id="k2"></div><div class="prog" id="k2p" hidden><i></i></div><span class="note" id="k2n"></span></div>
+   <div class="kpi"><h2>Aderência</h2><div class="num" id="k3"></div><span class="note" id="k3n"></span></div>
+   <div class="kpi"><h2>Previsão Garmin</h2><div class="num" id="k4"></div><span class="note" id="k4n"></span></div>
+   <div class="kpi"><h2>VO2máx e limiar</h2><div class="num" id="k5"></div><span class="note" id="k5n"></span></div>
+  </div>
+  <div class="wk"><h2>Esta semana</h2><div class="rings" id="rings"></div></div>
+ </section>
+ <section class="card c4">
+  <h2 id="readT">Leitura de hoje</h2>
+  <div class="verdict" id="verdict"></div>
+  <div class="read" id="read"></div>
+  <p class="note">Leitura dos dados da noite. O treino continua sendo o do Arthur; se algo destoar, leva pra ele.</p>
+  <div class="nextw" id="nextw"></div>
+  <div class="boxes" id="pend"></div>
+ </section>
+
+ <section class="sec" id="percurso">
+  <h2 class="sx"><i>//</i>Planetário → Planetário</h2>
+  <p class="note" style="font-size:18px" id="courseT"></p>
+  <div class="card">
+   <div class="fig course"><svg id="course" role="img" aria-label="As semanas até a maratona desenhadas como os 42 km do percurso de Buenos Aires, com o km corrido em cada semana"></svg></div>
+   <div class="here" id="here"></div>
+   <p class="note" id="courseN"></p>
+  </div>
+ </section>
+
+ <section class="sec" id="projecao">
+  <h2 class="sx"><i>//</i>O relógio contra a meta</h2>
+  <p class="note" style="font-size:18px">A linha azul é a previsão de maratona do Garmin, guardada a cada atualização. O trilho fixo liga a estimativa da meia de outubro à meta no dia da prova; o tracejado é o que falta, refeito todo dia de hoje até 3:00. Quanto mais deitada que o trilho, mais folga. Passe o mouse no gráfico para ver as duas em qualquer data.</p>
+  <div class="card">
+   <div class="fig proj"><svg id="proj" role="img" aria-label="Previsão de maratona ao longo da temporada contra o trilho até a meta de 3 horas"></svg></div>
+   <p class="mono" id="projF" style="font-size:16px"></p>
+   <div class="leg"><span><i class="ln" style="background:var(--b)"></i>previsão Garmin</span><span><i style="background:#2a3442;border-radius:50%"></i>Riegel</span><span><i class="ln" style="background:repeating-linear-gradient(90deg,var(--y) 0 8px,transparent 8px 13px)"></i>meta 3:00</span><span><i class="ln" style="background:repeating-linear-gradient(90deg,#9aa4b0 0 6px,transparent 6px 11px)"></i>o que falta</span><span><i class="ln" style="background:#9aa4b0"></i>trilho fixo</span></div>
+  </div>
+ </section>
+
+ <section class="sec" id="calendario">
+  <h2 class="sx"><i>//</i>Calendário</h2>
+  <div class="card">
+   <div class="ct"><h3 id="calT">Calendário</h3>
+    <div class="ctrl"><div class="seg" role="group" aria-label="Visão"><button type="button" id="vM" aria-pressed="true">MÊS</button><button type="button" id="vW" aria-pressed="false">SEMANA</button></div>
+     <button type="button" class="btn rb" id="cPrev" aria-label="Anterior">←</button><button type="button" class="btn" id="cToday">HOJE</button><button type="button" class="btn rb" id="cNext" aria-label="Próximo">→</button></div></div>
+   <div class="notice" id="calNotice" hidden>Plano do Arthur ainda não sincronizado: o calendário mostra só o que foi feito.</div>
+   <div class="leg" id="calLeg"></div>
+   <div class="cal" id="cal"></div>
+   <div class="det" id="det"></div>
+   <div class="foot" id="calFoot"></div>
+  </div>
+ </section>
+
+ <section class="sec" id="dados"><h2 class="sx"><i>//</i>Dados</h2></section>
+ <section class="card c12">
+  <h2>Estimativas de maratona</h2>
+  <p class="note">Tudo aqui é estimativa. Riegel (1981) a partir de prova curta fica mais otimista quanto menor a distância.</p>
+  <div class="fig"><svg id="gap" role="img" aria-label="Estimativas de maratona contra a meta de 3 horas"></svg></div>
+  <div class="est" id="est"></div>
+ </section>
+
+ <section class="card c12">
+  <div class="ct"><h2>Volume semanal de corrida</h2><div class="seg" role="group" aria-label="Período"><button type="button" id="r16" aria-pressed="true">16 SEM</button><button type="button" id="rAll" aria-pressed="false">TUDO</button></div></div>
+  <p class="find" id="volT"></p>
+  <p class="note">Só corrida: o 70.3, bike e natação ficam fora. Barra apagada: semana em curso. Traço branco: km planejado pelo Arthur.</p>
+  <div class="fig t"><svg id="vol" role="img" aria-label="km de corrida por semana com o longão"></svg></div>
+  <div class="leg"><span><i style="background:var(--y)"></i>km da semana</span><span><i style="background:var(--b)"></i>longão</span><span><i class="ln" style="background:var(--ink)"></i>planejado</span></div>
+  <div id="ramp"></div>
+ </section>
+
+ <section class="card c6">
+  <h2>Intensidade</h2>
+  <p class="find" id="intT"></p>
+  <p class="note" id="intN"></p>
+  <div class="fig"><svg id="int" role="img" aria-label="Tempo por zona de FC por semana"></svg></div>
+  <div class="leg" id="intLeg"></div>
+  <h2 style="margin-top:10px">Detector de leve rápido</h2>
+  <p class="find" id="easyT"></p>
+  <p class="note" id="easyN"></p>
+  <div class="scroll"><table class="stack" id="easy"><thead><tr><th>Data</th><th class="r">km</th><th class="r">Pace</th><th class="r">FC</th><th>Leitura</th></tr></thead><tbody></tbody></table></div>
+ </section>
+ <section class="card c6">
+  <h2>Carga</h2>
+  <p class="note">90 dias de carga do Garmin: crônica (fitness), aguda (fadiga) e forma, que é a crônica menos a aguda. É modelo e na escala do Garmin, não é o CTL do TrainingPeaks: serve para ver tendência, não prevê lesão.</p>
+  <div class="fig grow"><svg id="load" role="img" aria-label="Carga crônica, aguda e forma em 90 dias"></svg></div>
+  <div class="leg"><span><i class="ln" style="background:var(--b)"></i>crônica</span><span><i class="ln" style="background:repeating-linear-gradient(90deg,#c9d1d9 0 6px,transparent 6px 10px)"></i>aguda</span><span><i style="background:var(--y);opacity:.6"></i>forma</span></div>
+  <p class="note" id="loadN"></p>
+ </section>
+
+ <section class="card c12">
+  <h2>Recuperação</h2>
+  <p class="find" id="recT"></p>
+  <p class="note">Últimas 28 noites, no mesmo eixo de tempo. Sono e VFC são sinal para conversar com o Arthur, não decisão automática de treino.</p>
+  <div id="recA"></div>
+  <div class="fig t"><svg id="rec" role="img" aria-label="Sono, VFC e FC de repouso nas últimas 28 noites"></svg></div>
+  <div class="leg" id="recLeg"></div>
+ </section>
+
+ <section class="card c12">
+  <h2>Diário</h2>
+  <p class="note">Últimas 10 atividades. Toque numa data do calendário para ver voltas e comentário.</p>
+  <div class="scroll"><table class="stack" id="log"><thead><tr><th>Data</th><th>Planejado</th><th>Feito</th><th class="r">km</th><th class="r">Tempo</th><th class="r">Pace</th><th class="r">FC</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+ </section>
+</main>
+<p class="band foot-note">Dados do Garmin Connect, atualizados no Mac às 09h e 18h e lidos do Google Drive. O treino é do Arthur; o painel só lê, compara e aponta.</p>
+</div>
+<div id="tip" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d)};
+const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const add=(t,n)=>{const x=new Date(t);x.setDate(x.getDate()+n);return x};
+const mon=t=>{const x=new Date(t);x.setHours(0,0,0,0);return add(x,-((x.getDay()+6)%7))};
+const dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const mmss=x=>{x=Math.round(x);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const hms=x=>{x=Math.round(x);const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=x%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const hm=x=>Math.floor(x/3600)+'h'+String(Math.round(x%3600/60)).padStart(2,'0');
+const nf=(x,d=1)=>Number(x).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const MO=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const WD=['seg','ter','qua','qui','sex','sáb','dom'];
+const TY={running:'Corrida',swimming:'Natação',cycling:'Bike',hiit:'HIIT',strength:'Força',race:'Prova',other:'Outro'};
+const cls=t=>({running:'run',swimming:'swim',cycling:'bike',hiit:'str',strength:'str',race:'race'}[t]||'str');
+const tip=$('tip');
+const showTip=(el,x,y)=>{tip.textContent=el.dataset.tip;tip.classList.add('on');const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+'px';tip.style.top=(y-h-14<8?y+18:y-h-14)+'px'};
+document.addEventListener('pointerover',e=>{const t=e.target.closest('[data-tip]');if(t)showTip(t,e.clientX,e.clientY)});
+document.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]')&&e.pointerType==='mouse')tip.classList.remove('on')});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-tip]');if(t)showTip(t,e.clientX,e.clientY);else tip.classList.remove('on')});
+addEventListener('scroll',()=>tip.classList.remove('on'),{passive:true});
+
+const charts=[];
+const chart=(id,fn)=>{const s=$(id);const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(W)s.innerHTML=fn(W,H)};const ro=new ResizeObserver(draw);ro.observe(s);charts.push({draw});return draw};
+const T=(x,y,t,a='middle',st='')=>`<text x="${x}" y="${y}" text-anchor="${a}" ${st}>${esc(t)}</text>`;
+const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v||1))),n=v/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p};
+const ticks=(max,n=4)=>{const st=nice(max/n),o=[];for(let v=0;v<=max+1e-9;v+=st)o.push(v);return o};
+
+const init=D=>{
+const today=new Date();today.setHours(0,0,0,0);
+const race=pd(D.race.date),start=pd(D.arthur_start);
+const acts=D.activities.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+const runs=acts.filter(a=>a.type==='running'&&a.km);
+const plan=D.plan||[],hasPlan=D.plan_synced&&plan.length>0;
+const byDay={},planDay={},evDay={};
+acts.forEach(a=>(byDay[a.date]=byDay[a.date]||[]).push(a));
+plan.forEach(p=>(planDay[p.date]=planDay[p.date]||[]).push(p));
+D.events.forEach(e=>{let d=pd(e.date);const end=pd(e.end||e.date);while(d<=end){const k=iso(d);(evDay[k]=evDay[k]||[]).push(e);d=add(d,1)}});
+const cap=D.easy_cap.hr,capTxt=D.easy_cap.provisional?'teto provisório':'teto do Arthur';
+const easyRe=/leve|base|regenerativ/i;
+const isEasy=a=>{if(a.type!=='running')return false;const p=(planDay[a.date]||[]).find(x=>x.type==='running');return p?!!p.easy:((!hasPlan||a.date<D.arthur_start)&&easyRe.test(a.name||''))};
+const overCap=a=>isEasy(a)&&a.hr>cap;
+const statusOf=a=>{const p=(planDay[a.date]||[]).find(x=>cls(x.type)===cls(a.type));if(!hasPlan||a.date<D.arthur_start)return null;if(!p)return 'extra';if(p.km&&a.km&&a.km<p.km*.8)return 'part';return 'done'};
+
+const up=D.updated;$('upd').textContent='Atualizado em '+dm(up)+' '+up.slice(11,16);
+$('pend').innerHTML=(D.pending||[]).map(p=>`<span class="box">${esc(p)}</span>`).join('');
+
+const thisMon=mon(today),wkNo=Math.max(1,Math.floor((thisMon-mon(start))/6048e5)+1),wkTot=Math.floor((mon(race)-mon(start))/6048e5)+1;
+const wkActs=acts.filter(a=>pd(a.date)>=thisMon&&pd(a.date)<add(thisMon,7));
+const wkKm=wkActs.filter(a=>a.type==='running').reduce((s,a)=>s+(a.km||0),0);
+const wkPlanKm=plan.filter(p=>p.type==='running'&&pd(p.date)>=thisMon&&pd(p.date)<add(thisMon,7)).reduce((s,p)=>s+(p.km||0),0);
+const S=D.sleep.slice(-28),l7=S.slice(-7),p7=S.slice(-14,-7),av=(a,f)=>a.reduce((s,x)=>s+x[f],0)/a.length;
+const sl7=av(l7,'h'),hv7=av(l7,'hrv'),hvp=av(p7,'hrv'),rh7=av(l7,'rhr'),rhp=av(p7,'rhr');
+const G=D.garmin,goal=D.race.goal_s;
+
+const daysLeft=Math.round((race-today)/864e5);
+$('days').innerHTML=`${daysLeft}<small>DIAS ATÉ A LARGADA</small>`;
+
+$('heroFig').innerHTML=[[`${wkNo} de ${wkTot}`,'semana = km do percurso'],[`${Math.round((today-start)/(race-start)*100)}%`,'do caminho até a largada'],[hms(G.marathon_s),'previsão do Garmin hoje']].map(f=>`<div><b>${esc(f[0])}</b><span class="note">${esc(f[1])}</span></div>`).join('');
+
+$('k2').innerHTML=hasPlan&&wkPlanKm?`${nf(wkKm)}<small>/ ${nf(wkPlanKm,0)} km</small>`:`${nf(wkKm)}<small>km</small>`;
+if(hasPlan&&wkPlanKm){$('k2p').hidden=false;$('k2p').firstElementChild.style.width=Math.min(100,wkKm/wkPlanKm*100)+'%'}
+$('k2n').textContent=hasPlan?'feito / planejado pelo Arthur':'feito; plano do Arthur pendente';
+const w4=add(thisMon,-28),pl4=plan.filter(p=>pd(p.date)>=w4&&pd(p.date)<=today);
+if(hasPlan&&pl4.length){const done=pl4.filter(p=>(byDay[p.date]||[]).some(a=>cls(a.type)===cls(p.type))).length;$('k3').innerHTML=`${Math.round(done/pl4.length*100)}<small>%</small>`;$('k3n').textContent=`últimas 4 semanas: ${done} de ${pl4.length} sessões feitas`}
+else{$('k3').innerHTML='<small style="margin:0;font-size:.5em">sem plano</small>';$('k3n').textContent='aparece quando o TrainingPeaks sincronizar'}
+const gapG=G.marathon_s-goal;
+$('k4').innerHTML=`${hms(G.marathon_s)}`;$('k4n').textContent=`maratona, estimativa do relógio · ${gapG>0?(gapG<3600?Math.round(gapG/60)+' min':hm(gapG))+' acima':'abaixo'} da meta`;
+$('k5').innerHTML=`${nf(G.vo2max)}<small>VO2máx</small>`;$('k5n').textContent=`limiar ${G.lt_hr} bpm a ${mmss(G.lt_pace)}/km (estimativas do Garmin)`;
+const arrow=(a,b,u)=>{const d=a-b;return Math.abs(d)<1?'estável':(d>0?'↑ ':'↓ ')+nf(Math.abs(d),0)+' '+u+' vs 7 dias antes'};
+
+/* calendar */
+let view='month',cur=new Date(today.getFullYear(),today.getMonth(),1),sel=iso(today);
+const lab=a=>a.type==='running'?nf(a.km)+' km':a.type==='swimming'?Math.round((a.km||0)*1000)+' m':a.type==='race'?'prova':({cycling:'bike',strength:'força',hiit:'HIIT'}[a.type]||'treino');
+const plLab=p=>(p.title||TY[p.type]||'treino')+(p.km?' '+nf(p.km,0)+' km':p.min?' '+p.min+' min':'');
+$('calLeg').innerHTML=[['var(--lime)','corrida'],['var(--swim)','natação'],['var(--lav2)','força e HIIT'],['var(--o)','prova'],['var(--red)','leve acima do '+capTxt+' ('+cap+' bpm)']].map(l=>`<span><i style="background:${l[0]}"></i>${l[1]}</span>`).join('')+(hasPlan?'<span><i style="background:var(--yel)"></i>parcial</span><span><i style="background:var(--pinkbg)"></i>pulado</span><span><i style="box-shadow:inset 0 0 0 2px var(--lav2)"></i>extra</span>':'');
+$('calNotice').hidden=hasPlan;
+const cell=(d,out)=>{const k=iso(d),a=byDay[k]||[],p=planDay[k]||[],e=evDay[k]||[],fut=d>today;
+ const ch=[];e.forEach(x=>{if(x.kind!=='trip'||x.date===k)ch.push(`<span class="ev ${x.kind}">${esc(x.label)}</span>`)});
+ p.forEach(x=>{const done=a.some(y=>cls(y.type)===cls(x.type));if(!done)ch.push(`<span class="pl ${fut?'plan':'skip'}">${esc(plLab(x))}</span>`)});
+ a.forEach(x=>{const st=statusOf(x);ch.push(`<span class="pl ${cls(x.type)}${st==='extra'?' extra':st==='part'?' part':''}">${esc(lab(x))}</span>`)});
+ const flag=a.some(overCap);
+ return `<button type="button" class="day${out?' out':''}${k===iso(today)?' today':''}${k===sel?' sel':''}${e.some(x=>x.kind==='trip')?' trip':''}" data-d="${k}" aria-label="${d.getDate()} de ${MO[d.getMonth()]}"><span class="dn">${d.getDate()}${flag?'<i class="flag" aria-label="leve acima do teto"></i>':''}</span>${ch.join('')}</button>`};
+const detail=k=>{const d=pd(k),a=byDay[k]||[],p=planDay[k]||[],e=evDay[k]||[];
+ let h=`<h3>${WD[(d.getDay()+6)%7]}, ${d.getDate()} de ${MO[d.getMonth()]}</h3>`;
+ if(e.length)h+=`<p>${e.map(x=>esc(x.label)).join(' · ')}</p>`;
+ h+=`<p class="note"><b>Planejado:</b> ${p.length?p.map(x=>esc(plLab(x))+(x.desc?': '+esc(x.desc):'')).join('<br>'):hasPlan?'nada planejado':'sem plano do Arthur sincronizado'}</p>`;
+ if(!a.length)h+=`<p class="note">${d>today?'Dia ainda por vir.':'Nada registrado no Garmin.'}</p>`;
+ a.forEach(x=>{h+=`<div style="margin-top:10px"><b>${esc(x.name)}</b>${overCap(x)?` <span class="tag t-bad">leve acima do teto</span>`:''}<div class="kv">${x.km?`<span>${x.type==='swimming'?Math.round(x.km*1000)+' m':nf(x.km,2)+' km'}</span>`:''}<span>${hms(x.dur)}</span>${x.pace?`<span>${mmss(x.pace)}/km</span>`:''}${x.hr?`<span>FC média <b>${x.hr}</b></span>`:''}${x.max?`<span>FC máx <b>${x.max}</b></span>`:''}${x.load!=null?`<span>carga ${x.load}</span>`:''}<span>${esc(x.start)}</span></div>`;
+  if(x.laps&&x.laps.length>1)h+=`<details><summary>${x.laps.length} voltas</summary><div class="scroll"><table><thead><tr><th>Volta</th><th class="r">Dist.</th><th class="r">Tempo</th><th class="r">Pace</th><th class="r">FC</th><th class="r">Máx</th></tr></thead><tbody>${x.laps.map((l,i)=>`<tr><td>${i+1}</td><td class="r">${l.km!=null?nf(l.km,2)+' km':''}</td><td class="r">${l.s!=null?hms(l.s):''}</td><td class="r">${l.km&&l.s&&x.type==='running'?mmss(l.s/l.km):''}</td><td class="r">${l.hr??''}</td><td class="r">${l.max??''}</td></tr>`).join('')}</tbody></table></div></details>`;
+  if(x.comment)h+=`<p style="margin-top:6px">${esc(x.comment)}</p>`;h+='</div>'});
+ $('det').innerHTML=h};
+const renderCal=()=>{let s,n,title;
+ if(view==='month'){s=mon(cur);const last=new Date(cur.getFullYear(),cur.getMonth()+1,0);n=Math.ceil((last-s)/864e5/7+1/7)*7;if(n<35)n=35;title=MO[cur.getMonth()][0].toUpperCase()+MO[cur.getMonth()].slice(1)+' de '+cur.getFullYear()}
+ else{s=mon(cur);n=7;const e=add(s,6);title='Semana de '+dm(iso(s))+' a '+dm(iso(e))}
+ $('calT').textContent=title;const c=$('cal');c.className='cal'+(view==='week'?' week':'');
+ let h=WD.map(w=>`<div class="dow">${w}</div>`).join('');for(let i=0;i<n;i++){const d=add(s,i);h+=cell(d,view==='month'&&d.getMonth()!==cur.getMonth())}c.innerHTML=h;
+ const inR=a=>view==='month'?pd(a.date).getMonth()===cur.getMonth()&&pd(a.date).getFullYear()===cur.getFullYear():pd(a.date)>=s&&pd(a.date)<add(s,7);
+ const ra=acts.filter(inR),rr=ra.filter(a=>a.type==='running'),pp=plan.filter(inR),lg=rr.reduce((m,a)=>Math.max(m,a.km||0),0);
+ $('calFoot').innerHTML=`<div><span class="note">km de corrida ${view==='month'?'no mês':'na semana'}</span><b>${nf(rr.reduce((t,a)=>t+(a.km||0),0))}</b></div><div><span class="note">sessões ${hasPlan?'feitas / planejadas':'feitas'}</span><b>${ra.length}${hasPlan?' / '+pp.length:''}</b></div><div><span class="note">corrida mais longa</span><b>${lg?nf(lg)+' km':'nenhuma'}</b></div>`;
+ detail(sel)};
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=b.dataset.d;const d=pd(sel);if(view==='month'&&d.getMonth()!==cur.getMonth())cur=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
+const setView=v=>{view=v;$('vM').setAttribute('aria-pressed',v==='month');$('vW').setAttribute('aria-pressed',v==='week');cur=v==='month'?new Date(pd(sel).getFullYear(),pd(sel).getMonth(),1):pd(sel);renderCal()};
+$('vM').onclick=()=>setView('month');$('vW').onclick=()=>setView('week');
+const step=k=>{cur=view==='month'?new Date(cur.getFullYear(),cur.getMonth()+k,1):add(cur,7*k);renderCal()};
+$('cPrev').onclick=()=>step(-1);$('cNext').onclick=()=>step(1);
+$('cToday').onclick=()=>{sel=iso(today);cur=view==='month'?new Date(today.getFullYear(),today.getMonth(),1):new Date(today);renderCal()};
+renderCal();
+
+/* estimates */
+const latest=D.estimates.slice().sort((a,b)=>a.date.localeCompare(b.date));
+const lastBy={};latest.forEach(e=>lastBy[e.label]=e);
+const rows=[{k:'Meta',v:goal,c:'var(--lime)',t:'Meta: 3:00:00, ritmo médio de 4:16/km'}].concat(Object.values(lastBy).map(e=>({k:e.label,v:e.s,c:'var(--lav2)',t:`${e.label}: ${hms(e.s)} na maratona (estimativa, ${e.method}).`+(/submáx/i.test(e.label)?' O teste foi submáximo, então ele subestima o que você consegue; já o Riegel a partir de 3K tende a ser otimista.':'')})),[{k:'Garmin',v:G.marathon_s,c:'#5AA9FF',t:`Previsão do relógio em ${dm(G.date)}: ${hms(G.marathon_s)} (estimativa do Garmin)`}]);
+const best=Math.min(...rows.slice(1).map(r=>r.v));
+chart('gap',(W,H)=>{const L=W<420?112:150,R=12,lo=10500,hi=Math.max(13500,...rows.map(r=>r.v))+120,x=v=>L+(v-lo)/(hi-lo)*(W-L-R),rh=(H-26)/rows.length;let o='';
+ for(let t=10800;t<=hi;t+=W<420?1200:600)o+=T(x(t),H-4,hm(t));
+ rows.forEach((r,i)=>{const y=i*rh+rh/2;o+=`<g data-tip="${esc(r.t)}"><rect x="0" y="${y-rh/2}" width="${W}" height="${rh}" fill="transparent"/>`+T(0,y+4,W<420&&r.k.length>16?r.k.replace(' submáximo',' subm.'):r.k,'start','style="fill:var(--ink)"')+`<line x1="${x(lo)}" x2="${x(hi)}" y1="${y}" y2="${y}" stroke="var(--rule)" stroke-width="8" stroke-linecap="round"/>`+(i?`<line x1="${x(goal)}" x2="${x(r.v)}" y1="${y}" y2="${y}" stroke="${r.c}" stroke-width="8" stroke-linecap="round"/>`:'')+`<circle cx="${x(r.v)}" cy="${y}" r="8" fill="var(--card)" stroke="${r.c}" stroke-width="4"/></g>`});
+ return o+`<line x1="${x(goal)}" x2="${x(goal)}" y1="2" y2="${H-22}" stroke="var(--ink)" stroke-dasharray="3 4"/>`});
+$('est').innerHTML=rows.map(r=>`<div><b>${hms(r.v)}</b><span class="note">${esc(r.k)}</span></div>`).join('')+`<div><b>${nf(G.vo2max)}</b><span class="note">VO2máx (estimativa do Garmin)</span></div><div><b>${G.lt_hr} bpm · ${mmss(G.lt_pace)}/km</b><span class="note">limiar (estimativa do Garmin)</span></div>`;
+
+
+/* rings */
+const easyAll=runs.filter(isEasy),easy8=easyAll.slice(-8),okE=easy8.filter(a=>a.hr<=cap).length;
+const wkPl=plan.filter(p=>pd(p.date)>=thisMon&&pd(p.date)<=today),wkDone=wkPl.filter(p=>(byDay[p.date]||[]).some(a=>cls(a.type)===cls(p.type))).length;
+const ring=(p,c,big,u,b,s)=>{const C=2*Math.PI*50,v=p==null?0:Math.max(0,Math.min(1,p));return `<div><svg viewBox="0 0 120 120" role="img" aria-label="${esc(b)}"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--soft)" stroke-width="11"/>${p==null?'':`<circle cx="60" cy="60" r="50" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v)}" transform="rotate(-90 60 60)"/>`}<text x="60" y="62" text-anchor="middle" font-size="${big.length>6?16:24}" style="fill:var(--ink);font-family:JetBrains Mono">${esc(big)}</text><text x="60" y="82" text-anchor="middle" font-size="12" style="fill:var(--mute);font-family:JetBrains Mono">${esc(u)}</text></svg><b>${esc(b)}</b><span>${esc(s)}</span></div>`};
+$('rings').innerHTML=(hasPlan?ring(wkPl.length?wkDone/wkPl.length:0,'var(--lime)',wkPl.length?Math.round(wkDone/wkPl.length*100)+'%':'0%','sessões','Aderência da semana',`${wkDone} de ${wkPl.length} até hoje`):ring(null,'','aguardando','plano','Aderência da semana','precisa do plano do Arthur'))
+ +(hasPlan&&wkPlanKm?ring(wkKm/wkPlanKm,'var(--swim)',nf(wkKm,0)+'/'+nf(wkPlanKm,0),'km','km feito / planejado','semana em curso'):ring(null,'',nf(wkKm),'km feitos','km feito / planejado','planejado aparece com o plano'))
+ +ring(easy8.length?okE/easy8.length:null,'var(--o)',easy8.length?okE+'/'+easy8.length:'0','leves ok','Leves dentro do teto',`FC média até ${cap} (${capTxt})`);
+
+/* volume */
+const wkMap={};const w0=mon(pd(acts[0].date));for(let t=w0;t<=thisMon;t=add(t,7))wkMap[iso(t)]={w:iso(t),km:0,long:0,plan:0,z:[0,0,0,0,0]};
+runs.forEach(a=>{const w=wkMap[iso(mon(pd(a.date)))];if(!w)return;w.km+=a.km;w.long=Math.max(w.long,a.km);if(a.z)a.z.forEach((s,i)=>w.z[i]+=s||0)});
+plan.forEach(p=>{const w=wkMap[iso(mon(pd(p.date)))];if(w&&p.type==='running')w.plan+=p.km||0});
+const weeks=Object.values(wkMap);let range=16;
+const closed=weeks.slice(0,-1),last4=closed.slice(-4).reduce((s,w)=>s+w.km,0)/4;
+$('volT').textContent=`Volume semanal de corrida: ${nf(last4,0)} km de média nas últimas 4 semanas`;
+const drawVol=chart('vol',(W,H)=>{const ws=range?weeks.slice(-range):weeks,n=ws.length,L=34,R=8,B=24,Tp=16,mx=nice(Math.max(10,...ws.map(w=>Math.max(w.km,w.plan)))*1.1),bw=(W-L-R)/n,y=v=>H-B-v/mx*(H-B-Tp),narrow=W<520;let o='';
+ ticks(mx).forEach(t=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/>`+T(L-6,y(t)+4,t,'end'));
+ ws.forEach((w,i)=>{const cx=L+i*bw+bw/2,bwid=Math.max(6,Math.min(34,bw*.62)),cur=w.w===iso(thisMon);
+  o+=`<g data-tip="${esc(`Semana de ${dm(w.w)}${cur?' (em curso)':''}: ${nf(w.km)} km de corrida, longão ${nf(w.long)} km${w.plan?', planejado '+nf(w.plan,0)+' km':''}`)}"><rect x="${cx-bw/2}" y="${Tp}" width="${bw}" height="${H-B-Tp}" fill="transparent"/><rect x="${cx-bwid/2}" y="${y(w.km)}" width="${bwid}" height="${Math.max(0,H-B-y(w.km))}" rx="${Math.min(8,bwid/2)}" fill="var(--lime)" fill-opacity="${cur?.45:1}"/>${w.plan?`<line x1="${cx-bwid/2-3}" x2="${cx+bwid/2+3}" y1="${y(w.plan)}" y2="${y(w.plan)}" stroke="#fff" stroke-width="3"/>`:''}</g>`;
+  if(!narrow||i%2===(n-1)%2)o+=T(cx,H-6,cur?'em curso':dm(w.w))});
+ o+=`<polyline fill="none" stroke="var(--lav2)" stroke-width="2.5" points="${ws.map((w,i)=>(L+i*bw+bw/2)+','+y(w.long)).join(' ')}" pointer-events="none"/>`;
+ ws.forEach((w,i)=>o+=`<circle cx="${L+i*bw+bw/2}" cy="${y(w.long)}" r="3.5" fill="var(--lav2)" pointer-events="none"/>`);return o});
+const setRange=r=>{range=r;$('r16').setAttribute('aria-pressed',r===16);$('rAll').setAttribute('aria-pressed',!r);drawVol()};
+$('r16').onclick=()=>setRange(16);$('rAll').onclick=()=>setRange(0);
+const ramps=closed.map((w,i)=>i>=2&&closed[i-2].km>=5&&w.km>closed[i-2].km*1.3?{w,p:closed[i-2]}:null).filter(Boolean).slice(-1);
+$('ramp').innerHTML=ramps.map(r=>`<div class="alert"><b>Subida de volume.</b> Semana de ${dm(r.w.w)}: ${nf(r.w.km,0)} km, ${Math.round((r.w.km/r.p.km-1)*100)}% acima da semana de ${dm(r.p.w)} (${nf(r.p.km,0)} km). É sinal para conversar com o Arthur, não regra.</div>`).join('');
+
+/* intensity */
+const ZC=['#2f3a48','#4f6a88','#5AA9FF','#FFD84D','#ff5a5a'],zb=D.hr_zones.bounds;
+$('intT').textContent='Tempo por zona de FC nas últimas 12 semanas';
+$('intN').textContent=`Corridas, últimas 12 semanas. ${D.hr_zones.provisional?'Zonas provisórias ('+D.hr_zones.source+') até o Arthur passar as dele.':'Zonas do Arthur.'} A linha mostra o % do tempo em baixa intensidade (Z1 e Z2).`;
+$('intLeg').innerHTML=ZC.map((c,i)=>`<span><i style="background:${c}"></i>Z${i+1} ${zb[i]}${zb[i+1]?' a '+(zb[i+1]-1):'+'} bpm</span>`).join('')+'<span><i style="background:var(--ink);height:2px;border-radius:0"></i>% baixa</span>';
+chart('int',(W,H)=>{const ws=weeks.slice(-12),n=ws.length,L=34,R=34,B=24,Tp=10,mx=nice(Math.max(1,...ws.map(w=>w.z.reduce((a,b)=>a+b,0)/3600))*1.05),bw=(W-L-R)/n,y=v=>H-B-v/mx*(H-B-Tp),yp=p=>H-B-p*(H-B-Tp),narrow=W<520;let o='';
+ ticks(mx,3).forEach(t=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/>`+T(L-6,y(t)+4,nf(t,t%1?1:0)+'h','end'));
+ [0,.5,1].forEach(p=>o+=T(W-R+6,yp(p)+4,Math.round(p*100)+'%','start'));
+ const pts=[];ws.forEach((w,i)=>{const cx=L+i*bw+bw/2,bwid=Math.max(6,Math.min(30,bw*.62)),tot=w.z.reduce((a,b)=>a+b,0);let acc=0;
+  let g=`<g data-tip="${esc(`Semana de ${dm(w.w)}: `+(tot?w.z.map((s,j)=>'Z'+(j+1)+' '+Math.round(s/60)+' min').join(', ')+`; ${Math.round((w.z[0]+w.z[1])/tot*100)}% em Z1 e Z2`:'sem corrida'))}"><rect x="${cx-bw/2}" y="${Tp}" width="${bw}" height="${H-B-Tp}" fill="transparent"/>`;
+  w.z.forEach((s,j)=>{if(!s)return;const h=s/3600;g+=`<rect x="${cx-bwid/2}" y="${y(acc+h)}" width="${bwid}" height="${y(acc)-y(acc+h)}" fill="${ZC[j]}"/>`;acc+=h});o+=g+'</g>';
+  if(tot)pts.push([cx,yp((w.z[0]+w.z[1])/tot)]);if(!narrow||i%2===(n-1)%2)o+=T(cx,H-6,dm(w.w))});
+ if(pts.length>1)o+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${pts.map(p=>p.join(',')).join(' ')}" pointer-events="none"/>`;return o});
+$('easyT').textContent=`Detector de leve rápido: ${easy8.length-okE} de ${easy8.length} acima do teto`;
+$('easyN').textContent=`${hasPlan?'Treinos planejados como leve pelo Arthur.':'Sem plano ainda: leve pelo nome da atividade (leve, base, regenerativo).'} ${capTxt[0].toUpperCase()+capTxt.slice(1)}: FC média de ${cap}.`;
+$('easy').tBodies[0].innerHTML=easy8.slice().reverse().map(a=>`<tr><td>${dm(a.date)}</td><td class="r">${nf(a.km)}</td><td class="r">${mmss(a.pace)}</td><td class="r">${a.hr}</td><td>${a.hr>cap?'<span class="tag t-bad">acima</span>':'<span class="tag t-ok">ok</span>'}</td></tr>`).join('');
+
+/* load */
+const LD=D.load;
+chart('load',(W,H)=>{const n=LD.length,L=40,R=8,B=24,Tp=10,mxv=nice(Math.max(...LD.map(d=>Math.max(d.atl,d.ctl)))),mnv=-nice(Math.max(1,...LD.map(d=>Math.max(0,d.atl-d.ctl)))),x=i=>L+i*(W-L-R)/(n-1),y=v=>Tp+(mxv-v)/(mxv-mnv)*(H-B-Tp),bw=(W-L-R)/n;let o='';
+ [mnv,0,mxv/2,mxv].forEach(t=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/>`+T(L-6,y(t)+4,Math.round(t),'end'));
+ LD.forEach((d,i)=>{const f=d.ctl-d.atl;o+=`<rect x="${x(i)-bw/2}" y="${Math.min(y(f),y(0))}" width="${Math.max(1,bw*.8)}" height="${Math.abs(y(f)-y(0))}" fill="var(--lime)" fill-opacity=".55"/>`});
+ o+=`<polyline fill="none" stroke="#c9d1d9" stroke-width="2" stroke-dasharray="5 4" points="${LD.map((d,i)=>x(i)+','+y(d.atl)).join(' ')}"/><polyline fill="none" stroke="#5AA9FF" stroke-width="3" points="${LD.map((d,i)=>x(i)+','+y(d.ctl)).join(' ')}"/>`;
+ LD.forEach((d,i)=>{if(pd(d.d).getDate()===1)o+=T(x(i),H-6,MO[pd(d.d).getMonth()].slice(0,3))});
+ LD.forEach((d,i)=>o+=`<rect x="${x(i)-bw/2}" y="${Tp}" width="${bw}" height="${H-B-Tp}" fill="transparent" data-tip="${esc(`${dm(d.d)}: crônica ${d.ctl}, aguda ${d.atl}, forma ${d.ctl-d.atl}`)}"/>`);return o});
+const ld=LD[LD.length-1],ld28=LD[Math.max(0,LD.length-29)];
+$('loadN').textContent=`Hoje: crônica ${ld.ctl} (${ld.ctl>=ld28.ctl?'subiu':'caiu'} ${Math.abs(ld.ctl-ld28.ctl)} em 4 semanas), aguda ${ld.atl}, forma ${ld.ctl-ld.atl}.`;
+
+/* recovery */
+const lo=D.hrv_band.low,hi=D.hrv_band.high,flags=[];let run=[];S.forEach(x=>{if(x.h<7&&x.hrv<lo)run.push(x);else{if(run.length>=2)flags.push(run);run=[]}});if(run.length>=2)flags.push(run);
+$('recT').textContent=`Recuperação: ${nf(sl7)} h de sono, VFC de ${Math.round(hv7)} ms e FC de repouso de ${Math.round(rh7)} bpm na média de 7 dias`;
+$('recA').innerHTML=flags.map(f=>`<div class="alert"><b>${dm(f[0].d)} a ${dm(f[f.length-1].d)}:</b> ${f.length} noites seguidas com sono abaixo de 7 h e VFC abaixo da faixa (${f.map(x=>nf(x.h)+' h, '+x.hrv+' ms').join('; ')}). Falar com o Arthur antes da próxima qualidade.</div>`).join('');
+$('recLeg').innerHTML=`<span><i style="background:var(--lav2)"></i>sono (h)</span><span><i style="background:var(--pink)"></i>sono abaixo de 7 h</span><span><i style="background:var(--swim)"></i>VFC (ms), faixa do Garmin ${lo} a ${hi} sombreada</span><span><i style="background:var(--ink)"></i>FC de repouso (bpm)</span>`;
+chart('rec',(W,H)=>{const n=S.length,L=36,R=8,B=22,gap=14,h1=(H-B-2*gap)*.42,h2=(H-B-2*gap)*.33,h3=(H-B-2*gap)*.25,t1=0,t2=h1+gap,t3=t2+h2+gap,bw=(W-L-R)/n,x=i=>L+i*bw+bw/2,narrow=W<520;let o='';
+ const ys=v=>t1+h1-v/10*h1;[0,7].forEach(t=>o+=T(L-6,ys(t)+4,t+'h','end'));o+=`<line x1="${L}" x2="${W-R}" y1="${ys(7)}" y2="${ys(7)}" stroke="var(--ink)" stroke-dasharray="4 4" stroke-opacity=".5"/>`;
+ const hv=S.map(s=>s.hrv),vmn=Math.min(lo,...hv)-5,vmx=Math.max(hi,...hv)+5,yv=v=>t2+h2-(v-vmn)/(vmx-vmn)*h2;o+=`<rect x="${L}" y="${yv(hi)}" width="${W-L-R}" height="${yv(lo)-yv(hi)}" rx="8" fill="var(--swim)" fill-opacity=".16"/>`+T(L-6,yv(lo)+4,lo,'end')+T(L-6,yv(hi)+4,hi,'end');
+ const rr=S.map(s=>s.rhr),rmn=Math.min(...rr)-2,rmx=Math.max(...rr)+2,yr=v=>t3+h3-(v-rmn)/(rmx-rmn)*h3;o+=T(L-6,yr(rmx-2)+4,rmx-2,'end')+T(L-6,yr(rmn+2)+4,rmn+2,'end');
+ S.forEach((s,i)=>{const w=Math.max(4,Math.min(14,bw*.6));o+=`<rect x="${x(i)-w/2}" y="${ys(s.h)}" width="${w}" height="${t1+h1-ys(s.h)}" rx="${w/2}" fill="${s.h<7?'var(--pink)':'var(--lav2)'}"/>`});
+ o+=`<polyline fill="none" stroke="var(--swim)" stroke-width="2.5" points="${S.map((s,i)=>x(i)+','+yv(s.hrv)).join(' ')}"/>`;S.forEach((s,i)=>o+=`<circle cx="${x(i)}" cy="${yv(s.hrv)}" r="3.5" fill="${s.hrv<lo?'var(--red)':'var(--swim)'}"/>`);
+ o+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${S.map((s,i)=>x(i)+','+yr(s.rhr)).join(' ')}"/>`;
+ S.forEach((s,i)=>{if(!narrow||i%3===(n-1)%3)o+=T(x(i),H-4,dm(s.d));o+=`<rect x="${x(i)-bw/2}" y="0" width="${bw}" height="${H-B}" fill="transparent" data-tip="${esc(`${dm(s.d)}: sono ${nf(s.h)} h (score ${s.sc}), VFC ${s.hrv} ms${s.hrv<lo?' abaixo da faixa':''}, FC de repouso ${s.rhr} bpm`)}"/>`});return o});
+
+/* diary */
+const stTag=a=>{const s=statusOf(a);return s==='extra'?'<span class="tag" style="box-shadow:inset 0 0 0 2px var(--lav2)">extra</span>':s==='part'?'<span class="tag" style="background:var(--yel)">parcial</span>':'<span class="tag t-ok">feito</span>'};
+$('log').tBodies[0].innerHTML=acts.slice(-10).reverse().map(a=>{const p=(planDay[a.date]||[]).find(x=>cls(x.type)===cls(a.type));return `<tr><td>${dm(a.date)} ${esc(a.start)}</td><td>${p?esc(plLab(p)):'<span class="note">sem plano</span>'}</td><td>${esc(a.name)}</td><td class="r">${a.km?(a.type==='swimming'?Math.round(a.km*1000)+' m':nf(a.km,2)):''}</td><td class="r">${hms(a.dur)}</td><td class="r">${a.pace?mmss(a.pace):''}</td><td class="r">${a.hr??''}</td><td>${stTag(a)}${overCap(a)?' <span class="tag t-bad">acima do teto</span>':''}</td></tr>`}).join('');
+
+/* leitura de hoje */
+const nt=S[S.length-1],rd=nt.rhr-Math.round(rh7),fm=ld.ctl-ld.atl;
+const sigs=[
+ {k:'Sono',v:nf(nt.h)+' h',bad:nt.h<7,n:`score ${nt.sc} · meta 7 h`},
+ {k:'VFC',v:nt.hrv+' ms',bad:nt.hrv<lo,n:`faixa ${lo} a ${hi}`},
+ {k:'FC repouso',v:nt.rhr+' bpm',bad:rd>=4,n:`${rd>0?'+':''}${rd} vs média de 7 dias`},
+ {k:'Forma',v:(fm>0?'+':'')+fm,bad:fm<-Math.round(ld.ctl*.3),n:`crônica ${ld.ctl}, aguda ${ld.atl}`}];
+const nb=sigs.filter(x=>x.bad).length;
+$('readT').textContent=`Leitura de hoje · noite de ${dm(nt.d)}`;
+$('verdict').textContent=nb===0?'Sinais em dia':nb===1?'Um sinal fora da curva':'Vale conversar com o Arthur';
+$('read').innerHTML=sigs.map(x=>`<div class="sig${x.bad?' low':''}"><span class="k">${esc(x.k)}<i class="dot"></i></span><b>${esc(x.v)}</b><span class="note">${esc(x.n)}</span></div>`).join('');
+const nxt=plan.filter(p=>p.date>=iso(today)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+$('nextw').innerHTML=nxt?`<span class="note">Próximo treino do Arthur · ${WD[(pd(nxt.date).getDay()+6)%7]}, ${dm(nxt.date)}</span><b>${esc(plLab(nxt))}</b>${nxt.desc?`<span class="note">${esc(nxt.desc)}</span>`:''}`:'<span class="note">Nenhum treino futuro no Garmin ainda. Quando o Arthur soltar a semana, ele aparece aqui.</span>';
+
+/* topo */
+const MOc=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const dTxt=s=>{const d=pd(s);return d.getDate()+' '+MOc[d.getMonth()]};
+const pctS=Math.max(0,Math.min(1,(today-start)/(race-start)));
+$('barI').style.width=pctS*100+'%';$('barB').style.left=pctS*100+'%';
+$('status').innerHTML=`Buenos Aires · ${dTxt(D.race.date)} ${D.race.date.slice(0,4)} · <b>sub-3:00 = 4:16/km</b> · semana <b>${wkNo}</b> de ${wkTot} · <b>${nf(wkKm)} km</b> nesta semana${hasPlan&&wkPlanKm?' de '+nf(wkPlanKm,0)+' planejados':''} · atualizado em ${dTxt(D.updated)} às ${D.updated.slice(11,16)}`;
+const meia=D.tests.filter(t=>t.type==='Prova'&&/meia/i.test(t.name)).pop();
+$('lede').innerHTML=`Paulo, amador. ${meia?`<b>${esc(meia.result)}</b> na meia de ${MO[pd(meia.date).getMonth()]} → `:''}<b>${hms(G.marathon_s)}</b> de previsão do Garmin hoje → <b>3:00:00</b> em Buenos Aires? O treino é do Arthur, pelo TrainingPeaks; o painel lê o relógio e mede quanto falta. Resposta em ${dm(D.race.date)}/${D.race.date.slice(0,4)}.`;
+
+/* percurso: semanas = km de Buenos Aires */
+const C42=[];for(let i=0;i<wkTot;i++){const ws=add(mon(start),7*i),we=add(ws,7),r=runs.filter(a=>pd(a.date)>=ws&&pd(a.date)<we);
+ C42.push({i:i+1,ws,km:r.reduce((t,a)=>t+a.km,0),long:r.reduce((m,a)=>Math.max(m,a.km),0),n:r.length,plan:plan.filter(p=>p.type==='running'&&pd(p.date)>=ws&&pd(p.date)<we).reduce((t,p)=>t+(p.km||0),0),ev:D.events.filter(e=>e.kind!=='test'&&pd(e.date)>=ws&&pd(e.date)<we&&e.date!==D.race.date)})}
+const cur42=Math.min(wkTot,wkNo),FK=42.195/wkTot,frac=Math.min(1,Math.max(0,(today-thisMon)/6048e5)),posKm=(cur42-1+frac)*FK;
+const LMK=[{k:0,t:'Largada',s:'Planetário · km 0',up:0},{k:5,t:'Monumental',s:'km 0 a 10',up:1},{k:11,t:'Bosques de Palermo',s:'a partir do km 10',up:0},{k:16,t:'Obelisco',s:'km 10 a 20',up:1},{k:24,t:'La Bombonera',s:'km 20 a 30',up:0},{k:28,t:'Usina del Arte',s:'km 20 a 30',up:1},{k:42.195,t:'Chegada',s:'Planetário · km 42,2',up:0}];
+const totKm=C42.reduce((t,c)=>t+c.km,0);
+$('courseT').textContent=`Cada semana do ciclo do Arthur é um quilômetro do percurso de Buenos Aires. A altura da linha é o km corrido na semana. Quando as ${wkTot} semanas fecharem, o marcador cruza a chegada no Planetário.`;
+const prevL=LMK.filter(l=>l.k<=posKm).pop(),nextL=LMK.find(l=>l.k>posKm);
+$('here').textContent=`Você está aqui: ${nextL?'entre '+prevL.t+' e '+nextL.t:'na chegada'} · km ${nf(posKm)} · semana ${wkNo} de ${wkTot} · ${nf(totKm)} km corridos desde ${dm(D.arthur_start)}`;
+$('courseN').textContent='Pontos do percurso com km aproximado, pela cobertura da imprensa da edição 2025 (largada e chegada em Figueroa Alcorta e Dorrego). Confirmar quando sair o percurso de 2027. Laranja: provas e viagens da temporada.';
+chart('course',(W,H)=>{const nr=W<640,L=nr?34:50,R=nr?10:18,Tp=nr?84:104,B=nr?92:112,n=C42.length,mx=Math.ceil(Math.max(40,...C42.map(c=>Math.max(c.km,c.plan)))*1.15/10)*10,
+ x=k=>L+k/42.195*(W-L-R),y=v=>H-B-v/mx*(H-B-Tp),cx=i=>x((i+.5)*FK),base=H-B;let o='';
+ o+=`<defs><linearGradient id="yf" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFD84D" stop-opacity=".5"/><stop offset="1" stop-color="#FFD84D" stop-opacity=".22"/></linearGradient></defs>`;
+ ticks(mx,nr?2:4).forEach(t=>{o+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)"/>`+T(L-8,y(t)+4,t+(nr?'':' km'),'end')});
+ C42.forEach(c=>{c.ev.forEach(e=>{if(e.kind==='trip'){const a=x((c.i-1)*FK),b=x(Math.min(42.195,(c.i-1+Math.max(1,Math.round((pd(e.end||e.date)-pd(e.date))/6048e5)+1))*FK));o+=`<rect x="${a}" y="${Tp}" width="${b-a}" height="${base-Tp}" fill="rgba(240,138,75,.08)"/>`}})});
+ o+=`<rect x="${L}" y="${Tp}" width="${W-L-R}" height="${base-Tp}" fill="#141a22" opacity=".55"/>`;
+ const past=C42.filter(c=>c.i<=cur42),mk=x(posKm);
+ const pts=[[x(0),y(past[0]?past[0].km:0)]].concat(past.map((c,i)=>[c.i===cur42?mk:cx(i),y(c.km)]));
+ o+=`<path d="M${x(0)} ${base}L${pts.map(p=>p.join(' ')).join('L')}L${mk} ${base}Z" fill="url(#yf)"/>`;
+ o+=`<polyline fill="none" stroke="#c9d1d9" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+ const fut=C42.filter(c=>c.i>cur42&&c.plan);if(fut.length)o+=`<polyline fill="none" stroke="#c9d1d9" stroke-opacity=".6" stroke-width="2" stroke-dasharray="4 5" points="${[[mk,y(C42[cur42-1].km)]].concat(fut.map(c=>[cx(c.i-1),y(c.plan)])).map(p=>p.join(',')).join(' ')}"/>`;
+ o+=`<line x1="${mk}" x2="${W-R}" y1="${base}" y2="${base}" stroke="#3a4554" stroke-width="2" stroke-dasharray="2 6"/><line x1="${L}" x2="${mk}" y1="${base}" y2="${base}" stroke="var(--y)" stroke-width="2"/>`;
+ C42.forEach((c,i)=>{const p=c.i<=cur42;o+=`<rect x="${cx(i)-(W-L-R)/n/2}" y="${Tp}" width="${(W-L-R)/n}" height="${base-Tp}" fill="transparent" data-tip="${esc(`km ${c.i} · semana de ${dm(iso(c.ws))}: `+(p?`${nf(c.km)} km em ${c.n} corrida${c.n===1?'':'s'}${c.long?', longão '+nf(c.long)+' km':''}`:'ainda por vir')+(c.plan?`, planejado ${nf(c.plan,0)} km`:'')+(c.ev.length?' · '+c.ev.map(e=>e.label).join(', '):''))}"/>`});
+ let lv=0;C42.forEach((c,i)=>c.ev.forEach(e=>{if(e.kind==='trip'&&pd(e.date)<c.ws)return;const xx=cx(i),yy=Tp+18+(lv++%2)*20,an=xx>W-110?'end':'start';
+  o+=`<line x1="${xx}" x2="${xx}" y1="${yy+6}" y2="${base}" stroke="var(--o)" stroke-dasharray="2 4" opacity=".8"/><circle cx="${xx}" cy="${base}" r="4" fill="var(--o)"/>`+T(an==='end'?xx-6:xx+6,yy,`${e.label} ${dm(e.date)}`,an,'style="fill:var(--o)"')}));
+ LMK.forEach(l=>{const xx=x(l.k),an=l.k===0?'start':l.k>40?'end':'middle',ax=l.k===0?xx-6:l.k>40?xx+6:xx;let ly,l1,l2;
+  if(l.up){ly=Tp-(nr?34:46);l1=ly+(nr?8:24);o+=`<line x1="${xx}" x2="${xx}" y1="${l1}" y2="${base-6}" stroke="#5b6573"/>`+`<text class="lm" x="${ax}" y="${ly}" text-anchor="${an}">${esc(l.t)}</text>`+(nr?'':T(ax,ly+19,l.s,an,'class="km"'))}
+  else{ly=base+(nr?50:58);o+=`<line x1="${xx}" x2="${xx}" y1="${base+6}" y2="${ly-17}" stroke="#5b6573"/>`+`<text class="lm" x="${ax}" y="${ly}" text-anchor="${an}">${esc(nr&&l.t.length>12?l.t.split(' ')[0]:l.t)}</text>`+(nr?'':T(ax,ly+19,l.s,an,'class="km"'))}
+  o+=`<circle cx="${xx}" cy="${base}" r="6" fill="var(--card)" stroke="#9aa4b0" stroke-width="2"/>`});
+ [10,20,30,40].forEach(k=>o+=T(x(k),base+22,k+' km','middle','class="km"'));
+ const my=y(C42[cur42-1].km);
+ o+=`<circle class="pulse" cx="${mk}" cy="${my}" r="17" fill="#FFD84D" opacity=".22"/><circle cx="${mk}" cy="${my}" r="10" fill="#FFD84D" stroke="#0b0e13" stroke-width="3"/>`;
+ return o});
+
+/* projeção: previsão contra trilho */
+const PH=(D.pred_hist||[]).filter(p=>p.m).sort((a,b)=>a.d.localeCompare(b.d));
+if(!PH.length||PH[PH.length-1].d<G.date)PH.push({d:G.date,m:G.marathon_s});
+const meiaE=latest.find(e=>/meia/i.test(e.label));
+const tr0={d:meiaE?meiaE.date:G.date,v:meiaE?meiaE.s:G.marathon_s};
+const trAt=d=>tr0.v+(goal-tr0.v)*((pd(d)-pd(tr0.d))/(race-pd(tr0.d)));
+const nowV=PH[PH.length-1].m,nowD=PH[PH.length-1].d,behind=nowV-trAt(nowD),perMo=(nowV-goal)/Math.max(.5,(race-pd(nowD))/(864e5*30.44));
+const gapAt=d=>nowV+(goal-nowV)*((pd(d)-pd(nowD))/(race-pd(nowD)));
+const hmm=v=>Math.floor(v/3600)+':'+String(Math.round(v%3600/60)).padStart(2,'0');
+$('projF').innerHTML=`Hoje ${hms(nowV)} · <b style="color:${behind>0?'var(--red)':'var(--g)'}">${mmss(Math.abs(behind))} ${behind>0?'atrás do':'à frente do'} trilho</b> · ${hms(Math.max(0,nowV-goal))} até a meta`;
+const pEv=D.events.filter(e=>e.date>='2026-09-01'&&e.date<D.race.date).concat([{date:D.arthur_start,label:'Arthur assume',kind:'coach'}]).sort((a,b)=>a.date.localeCompare(b.date));
+let projS=null;
+chart('proj',(W,H)=>{const nr=W<640,L=nr?44:62,R=nr?12:24,Tp=nr?70:86,B=nr?60:64,d0=pd('2026-09-01'),d1=add(race,6),
+ allv=PH.map(p=>p.m).concat(latest.map(e=>e.s),[tr0.v]),lo=goal-300,hi=Math.ceil((Math.max(...allv)+150)/300)*300,
+ x=d=>L+(pd(d)-d0)/(d1-d0)*(W-L-R),y=v=>Tp+(v-lo)/(hi-lo)*(H-B-Tp);projS={x,y,L,R,W,d0,d1,Tp,B,H};let o='';
+ o+=T(L-4,Tp-46+(nr?6:0),'↑ mais rápido','start');
+ const st=nr||hi-lo>3000?600:300;for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/>`+T(L-10,y(v)+4,hmm(v),'end');
+ for(let m=new Date(d0);m<=d1;m=new Date(m.getFullYear(),m.getMonth()+1,1)){if(nr&&m.getMonth()%2)continue;o+=`<line x1="${x(iso(m))}" x2="${x(iso(m))}" y1="${H-B}" y2="${H-B+6}" stroke="#3a4554"/>`+T(x(iso(m))+ (nr?0:4),H-B+24,MOc[m.getMonth()],nr?'middle':'start')}
+ let lv=0;pEv.forEach(e=>{if(e.date>iso(today))return;const xx=x(e.date),yy=Tp-26+(lv++%3)*17;o+=`<line x1="${xx}" x2="${xx}" y1="${yy+5}" y2="${H-B}" stroke="#5b6573" stroke-dasharray="2 3"/>`+(nr?'':`<text class="lm" style="font-size:14px" x="${xx+5}" y="${yy}">${esc(e.label)}</text>`)});
+ pEv.filter(e=>e.date>iso(today)&&e.kind==='race').forEach((e,i)=>{const xx=x(e.date),yb=H-B-10;o+=`<line x1="${xx}" x2="${xx}" y1="${yb-22}" y2="${yb}" stroke="var(--o)" stroke-dasharray="2 3"/><circle cx="${xx}" cy="${yb-26}" r="5" fill="none" stroke="var(--o)" stroke-width="2"/>`+T(xx+(i?-8:8),yb-4,`${dm(e.date)}: ${e.label.toLowerCase()}`,i?'end':'start','style="fill:var(--o)"')});
+ o+=`<line x1="${L}" x2="${x(D.race.date)}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--y)" stroke-width="2" stroke-dasharray="9 6"/>`+T(x(D.race.date)-12,y(goal)-14,'meta · 3:00:00','end','style="fill:var(--y);font-weight:700"');
+ o+=`<line x1="${x(tr0.d)}" y1="${y(tr0.v)}" x2="${x(D.race.date)}" y2="${y(goal)}" stroke="#9aa4b0" stroke-width="2"/>`;
+ const tm=add(pd(tr0.d),Math.round((race-pd(tr0.d))/864e5*.42)),tmi=iso(tm);o+=T(x(tmi),y(trAt(tmi))-12,'trilho fixo','middle','class="lm" style="font-size:14px"');
+ o+=`<line x1="${x(nowD)}" y1="${y(nowV)}" x2="${x(D.race.date)}" y2="${y(goal)}" stroke="#9aa4b0" stroke-width="2" stroke-dasharray="7 6"/>`;
+ if(!nr){const am=iso(add(pd(nowD),Math.round((race-pd(nowD))/864e5*.62)));o+=T(x(am)+10,y(gapAt(am))+26,`pra chegar em 3:00: −${mmss(perMo)} por mês daqui até a prova`,'start','style="font-family:\'Source Sans 3\';font-style:italic;font-size:15px;fill:#9aa4b0"')}
+ latest.forEach(e=>o+=`<circle cx="${x(e.date)}" cy="${y(e.s)}" r="7" fill="#2a3442" stroke="#9aa4b0" stroke-width="2" data-tip="${esc(`${e.label}: ${hms(e.s)} (estimativa, ${e.method})`)}"/>`);
+ if(PH.length>1)o+=`<polyline fill="none" stroke="var(--b)" stroke-width="3" stroke-linejoin="round" points="${PH.map(p=>x(p.d)+','+y(p.m)).join(' ')}"/>`;
+ o+=`<circle cx="${x(nowD)}" cy="${y(nowV)}" r="8" fill="var(--b)" stroke="#0b0e13" stroke-width="3"/>`+T(x(nowD)+14,y(nowV)+20,'hoje · '+hms(nowV),'start','style="fill:var(--ink);font-weight:700;font-size:15px"');
+ o+=`<circle cx="${x(D.race.date)}" cy="${y(goal)}" r="9" fill="var(--y)"/>`;
+ o+=`<line id="pjx" x1="0" x2="0" y1="${Tp}" y2="${H-B}" stroke="var(--y)" stroke-opacity=".5" visibility="hidden"/>`;
+ return o});
+const ps=$('proj');
+ps.addEventListener('pointermove',e=>{if(!projS)return;const r=ps.getBoundingClientRect(),px=e.clientX-r.left;if(px<projS.L||px>projS.W-projS.R)return;
+ const d=new Date(projS.d0.getTime()+(px-projS.L)/(projS.W-projS.L-projS.R)*(projS.d1-projS.d0));d.setHours(0,0,0,0);const k=iso(d);if(k>D.race.date)return;
+ const ph=PH.find(p=>p.d===k),parts=[`${dm(k)}/${k.slice(2,4)}`];if(k>=tr0.d)parts.push('trilho '+hms(trAt(k)));if(k>=nowD)parts.push('o que falta '+hms(gapAt(k)));if(ph)parts.push('Garmin '+hms(ph.m));
+ const ln=$('pjx');if(ln){ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.setAttribute('visibility','visible')}
+ ps.dataset.tip=parts.join(' · ');showTip(ps,e.clientX,e.clientY)});
+ps.addEventListener('pointerleave',()=>{const ln=$('pjx');if(ln)ln.setAttribute('visibility','hidden');tip.classList.remove('on')});
+
+};
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+const APP0=$('app').innerHTML;let shownAt=null;
+const render=(D,src)=>{if(shownAt){if(!(D.updated>shownAt))return;$('app').innerHTML=APP0;charts.length=0}shownAt=D.updated;init(D);if(src)$('upd').textContent+=' · '+src};
+const walk=(o,f,d=0)=>{if(d>6||o==null)return;f(o);if(typeof o==='object')for(const k in o)walk(o[k],f,d+1)};
+const asData=t=>{if(typeof t!=='string')return null;for(const c of[t,(()=>{try{return decodeURIComponent(escape(atob(t.trim())))}catch(e){return null}})()]){if(!c)continue;try{const j=JSON.parse(c);if(j&&j.activities&&j.updated)return j}catch(e){}}return null};
+fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(D=>render(D)).catch(e=>{if(shownAt)return;$('grid').innerHTML=`<div class="err c12">Não deu para carregar os dados (${esc(e.message)}).</div>`;$('upd').textContent='Sem dados'});
+(async()=>{try{
+ if(!window.claude||!claude.use)return;const mcp=await claude.use('mcp');if(!mcp)return;
+ const GD='Google Drive';
+ const sr=await mcp.callTool(GD,'search_files',{query:"title = 'road-to-42-data.json' and trashed = false",pageSize:5,excludeContentSnippets:true,orderBy:'modifiedTime desc'},{cache:false});
+ let id=null;walk(sr.payload,o=>{if(!id&&o&&typeof o==='object'&&!Array.isArray(o)&&(o.id||o.fileId)&&/road-to-42-data/.test(o.title||o.name||''))id=o.id||o.fileId});
+ if(!id)return;
+ const dl=await mcp.callTool(GD,'download_file_content',{fileId:id},{cache:false}).catch(()=>({}));
+ let D=null;walk(dl,o=>{if(!D)D=asData(o)});
+ if(!D){const rf=await mcp.callTool(GD,'read_file_content',{fileId:id},{cache:false});walk(rf,o=>{if(!D)D=asData(o)})}
+ if(D)render(D,'via Google Drive');
+}catch(e){console.warn('Drive',e&&e.code,e&&e.message)}})();
+}
+</script>
+</body>
+</html>
